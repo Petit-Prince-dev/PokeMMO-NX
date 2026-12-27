@@ -99,7 +99,8 @@ static bool validEntries(const UpdateEntry *entries, unsigned count) {
         if (total > UPDATE_MAX_EXPANDED) return false;
         for (unsigned j = 0; j < i; ++j)
             if (!strcasecmp(entries[j].name, entry->name)) return false;
-        if (!strcmp(entry->name, "bin/linux/arm64/PokeMMO")) client = true;
+        if (!strcmp(entry->name, UPDATE_CONFIG) && entry->had_old) return false;
+        if (!strcmp(entry->name, UPDATE_BINARY)) client = true;
     }
     return client && !strcmp(entries[count - 1].name, "revision.txt");
 }
@@ -170,7 +171,7 @@ bool updateRecover(UpdateJob *job) {
     unsigned count;
     UpdateEntry *entries = loadManifest(&count);
     if (!entries) return false;
-    updateProgress(job, UPDATE_INSTALL, 0);
+    updateProgress(job, UPDATE_RECOVER, 0);
     bool ok = true;
     for (unsigned i = count; ok && i > 0; --i) {
         const UpdateEntry *entry = &entries[i - 1];
@@ -191,7 +192,7 @@ bool updateRecover(UpdateJob *job) {
             else
                 ok = false;
         }
-        updateProgress(job, UPDATE_INSTALL, (count - i + 1) * 1000 / count);
+        updateProgress(job, UPDATE_RECOVER, (count - i + 1) * 1000 / count);
     }
     free(entries);
     if (!ok || !removeFile(INSTALLING) || !updateCommit()) return false;

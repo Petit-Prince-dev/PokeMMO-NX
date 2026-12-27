@@ -1,7 +1,7 @@
 """Fetch the C++ runtime (libstdc++.so.6, libgcc_s.so.1) the client's native libraries need, from Debian 12 (aarch64, glibc).
 
 The official client archive does not contain them (a normal Linux system provides them). They are downloaded from the
-Debian archive, extracted to private/runtime-libs and never redistributed with the project. The SHA-256 of each .deb is
+Debian archive, extracted to private/runtime-libs and included in the release zip. The SHA-256 of each .deb is
 recorded in tools/runtime-libs.json on first download and verified afterwards.
 """
 import hashlib

@@ -44,7 +44,7 @@ bool updateManagedName(const char *name) {
         part += count;
         if (*part) ++part;
     }
-    if (!strcmp(name, "revision.txt") || !strcmp(name, "bin/linux/arm64/PokeMMO")) return true;
+    if (!strcmp(name, "revision.txt") || !strcmp(name, UPDATE_BINARY) || !strcmp(name, UPDATE_CONFIG)) return true;
     return !strncmp(name, "data/", 5) && strcasecmp(name, "data/mods") && strncasecmp(name, "data/mods/", 10);
 }
 static bool rangeAt(UpdateHttp *http, uint64_t offset, size_t bytes, const char *etag, void *data, UpdateReply *reply) {
@@ -149,7 +149,7 @@ done:
 bool updatePrepare(UpdateJob *job, uint32_t revision, UpdateEntry **out_entries, unsigned *out_count) {
     unzFile archive = unzOpen64(UPDATE_ARCHIVE);
     if (!archive) return false;
-    bool ok = false, client_seen = false;
+    bool ok = false, client_seen = false, resources_seen = false;
     unz_global_info64 global;
     UpdateEntry *entries = NULL;
     unz64_file_pos *positions = NULL;
@@ -161,12 +161,20 @@ bool updatePrepare(UpdateJob *job, uint32_t revision, UpdateEntry **out_entries,
     if (!entries || !positions || unzGoToFirstFile(archive) != UNZ_OK) goto done;
     uint64_t total = 0;
     for (uint64_t i = 0; i < global.number_entry; ++i) {
+        if (i && unzGoToNextFile(archive) != UNZ_OK) goto done;
         unz_file_info64 info;
         char name[UPDATE_NAME_BYTES];
         if (unzGetCurrentFileInfo64(archive, &info, name, sizeof(name), NULL, 0, NULL, 0) != UNZ_OK || info.size_filename >= sizeof(name) ||
             strlen(name) != info.size_filename)
             goto done;
         if (updateManagedName(name)) {
+            char path[512];
+            snprintf(path, sizeof(path), UPDATE_GAME "/%s", name);
+            struct stat old;
+            bool exists = !lstat(path, &old);
+            if (exists ? !S_ISREG(old.st_mode) : errno != ENOENT) goto done;
+            // Only seed the default settings when missing. Never replace the player's config.
+            if (exists && !strcmp(name, UPDATE_CONFIG)) continue;
             if (count >= UPDATE_MAX_FILES || info.uncompressed_size > UPDATE_MAX_EXPANDED || (info.flag & 1) ||
                 (info.compression_method != 0 && info.compression_method != 8) || ((info.external_fa >> 16) & 0170000) == 0120000)
                 goto done;
@@ -177,23 +185,16 @@ bool updatePrepare(UpdateJob *job, uint32_t revision, UpdateEntry **out_entries,
             entry->bytes = info.uncompressed_size;
             entry->crc = info.crc;
             if (unzGetFilePos64(archive, &positions[count]) != UNZ_OK) goto done;
-            char path[512];
-            snprintf(path, sizeof(path), UPDATE_GAME "/%s", name);
-            struct stat old;
-            if (!stat(path, &old)) {
-                if (!S_ISREG(old.st_mode)) goto done;
-                entry->had_old = 1;
-            } else if (errno != ENOENT)
-                goto done;
+            entry->had_old = exists;
             if (!strcmp(name, "revision.txt")) revision_index = count;
-            if (!strcmp(name, "bin/linux/arm64/PokeMMO")) client_seen = true;
+            if (!strcmp(name, UPDATE_BINARY)) client_seen = true;
+            if (!strcmp(name, UPDATE_RESOURCES) && entry->bytes) resources_seen = true;
             ++count;
             total += entry->bytes;
             if (total > UPDATE_MAX_EXPANDED) goto done;
         }
-        if (i + 1 < global.number_entry && unzGoToNextFile(archive) != UNZ_OK) goto done;
     }
-    if (!count || !client_seen || strcmp(entries[revision_index].name, "revision.txt") || !total) goto done;
+    if (!count || !client_seen || !resources_seen || strcmp(entries[revision_index].name, "revision.txt") || !total) goto done;
     // revision.txt is the last file installed, after all of the new client's data and executable.
     UpdateEntry last = entries[revision_index];
     unz64_file_pos last_position = positions[revision_index];
@@ -234,8 +235,8 @@ bool updatePrepare(UpdateJob *job, uint32_t revision, UpdateEntry **out_entries,
         done_bytes += bytes;
     }
     ElfLayout layout;
-    if (updateInstalledRevision(UPDATE_WORK "/stage/revision.txt") != revision ||
-        !elfReadLayout(UPDATE_WORK "/stage/bin/linux/arm64/PokeMMO", &layout, false) || !updateCommit())
+    if (updateInstalledRevision(UPDATE_WORK "/stage/revision.txt") != revision || !elfReadLayout(UPDATE_WORK "/stage/" UPDATE_BINARY, &layout, false) ||
+        !updateCommit())
         goto done;
     *out_entries = entries;
     *out_count = count;

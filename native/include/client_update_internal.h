@@ -8,6 +8,9 @@
 #define UPDATE_ROOT "sdmc:/switch/PokeMMO"
 #endif
 #define UPDATE_GAME UPDATE_ROOT "/isolate-root/game"
+#define UPDATE_BINARY "bin/linux/arm64/PokeMMO"
+#define UPDATE_CONFIG "config/main.properties"
+#define UPDATE_RESOURCES "data/resources.zip"
 #define UPDATE_WORK UPDATE_ROOT "/.client-update"
 #define UPDATE_ARCHIVE UPDATE_WORK "/client.zip"
 #define UPDATE_MAX_FILES 2048u
@@ -15,12 +18,23 @@
 #define UPDATE_MAX_ARCHIVE (1024ull * 1024ull * 1024ull)
 #define UPDATE_MAX_EXPANDED (2ull * 1024ull * 1024ull * 1024ull)
 
-typedef enum { UPDATE_CHECK, UPDATE_DOWNLOAD, UPDATE_EXTRACT, UPDATE_INSTALL, UPDATE_DONE, UPDATE_FAILED, UPDATE_BROKEN, UPDATE_CHECK_FAILED } UpdatePhase;
+typedef enum {
+    UPDATE_RECOVER,
+    UPDATE_CHECK,
+    UPDATE_DOWNLOAD,
+    UPDATE_EXTRACT,
+    UPDATE_INSTALL,
+    UPDATE_DONE,
+    UPDATE_FAILED,
+    UPDATE_NO_SPACE,
+    UPDATE_BROKEN,
+    UPDATE_CHECK_FAILED
+} UpdatePhase;
 typedef struct {
     atomic_bool cancel, finished;
     atomic_uint phase, progress, resolver;
     atomic_ullong check_deadline;
-    bool launch, network_ready;
+    bool installed, network_ready;
 } UpdateJob;
 
 typedef struct UpdateHttp UpdateHttp;
