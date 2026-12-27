@@ -4,6 +4,7 @@
 #include "display.h"
 #include "linux_audio.h"
 #include "linux_file_picker.h"
+#include "linux_pixmap.h"
 #include "linux_format.h"
 #include "linux_threads.h"
 #include "linux_sdl_cursor.h"
@@ -518,7 +519,10 @@ static bool sdlGlSwapWindow(void *window) {
         linuxSdlCursorDraw(w, h);
     }  // the file chooser or the cursor, over the frame just drawn
     bool ok = eglSwapBuffers(egl_display, egl_surface);
-    if (ok) applySizeRequest();
+    if (ok) {
+        linuxPixmapPresented();
+        applySizeRequest();
+    }
     unsigned frame = atomic_fetch_add(&frame_counter, 1) + 1;
     if (frame == 1 || frame == 2 || frame == 60 || frame == 600 || !ok) trace("sdl.GL_SwapWindow frame=%u result=%s", frame, ok ? "OK" : "FAIL");
     return ok;

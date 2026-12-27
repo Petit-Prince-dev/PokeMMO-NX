@@ -228,7 +228,7 @@ static void *clientEntry(void *argument) {
     // The program as a shell would start it, working directory /game. The client is a GraalVM native image: its garbage collector reads these
     // options from the command line. They give the young generation of the heap more room (fewer collections, so fewer small stalls) and the
     // heap a margin for it.
-    static char program[] = "PokeMMO", heap[] = "-XX:MaxHeapSize=640m", young[] = "-XX:MaxNewSize=128m";
+    static char program[] = "PokeMMO", heap[] = "-XX:MaxHeapSize=896m", young[] = "-XX:MaxNewSize=256m";
     static char *arguments[] = {program, heap, young, NULL};
     run.rc = ((MainFunction)run.main_entry)(3, arguments);
     atomic_store(&run.returned, true);

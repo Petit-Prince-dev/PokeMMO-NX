@@ -1,4 +1,5 @@
 #include "linux_dl.h"
+#include "linux_pixmap.h"
 #include "diagnostics.h"
 #include "linux_abi.h"
 #include "linux_files.h"
@@ -329,6 +330,15 @@ static void *linuxDlOpen(const char *file, int flags) {
     return result;
 }
 
+// Resolve companion functions in the same library as the JNI entry point.
+static uintptr_t lookupDynamicSymbol(const Library *lib, const char *name) {
+    if (lib->is_virtual) return lib->virtual_library->lookup(name);
+    uintptr_t address = findInLibrary(lib, name);
+    if (!address || strcmp(name, LINUX_PIXMAP_DRAW)) return address;
+    return linuxPixmapBind(address, findInLibrary(lib, "gdx2d_new"), findInLibrary(lib, "gdx2d_free"), findInLibrary(lib, "gdx2d_clear"),
+                           findInLibrary(lib, "gdx2d_set_blend"));
+}
+
 static void *linuxDlSymbol(void *handle, const char *name) {
     if (!name) return NULL;
     rmutexLock(&lock);
@@ -336,12 +346,12 @@ static void *linuxDlSymbol(void *handle, const char *name) {
     if (!handle) {
         for (unsigned i = 0; i < MAX_LIBRARIES && !address; ++i) {
             if (!libraries[i].used) continue;
-            address = libraries[i].is_virtual ? libraries[i].virtual_library->lookup(name) : findInLibrary(&libraries[i], name);
+            address = lookupDynamicSymbol(&libraries[i], name);
         }
     } else {
         Library *library = handle;
         if (library >= libraries && library < libraries + MAX_LIBRARIES && library->used) {
-            address = library->is_virtual ? library->virtual_library->lookup(name) : findInLibrary(library, name);
+            address = lookupDynamicSymbol(library, name);
             const char *prefix = library->is_virtual ? library->virtual_library->stub_prefix : NULL;
             if (!address && prefix && !strncmp(name, prefix, strlen(prefix))) address = linuxVirtualStub(name);
         } else
@@ -434,6 +444,7 @@ bool linuxDlReset(void) {
     rmutexLock(&lock);
     linuxVirtualStubsReset();
     linuxJitReset();
+    linuxPixmapReset();
     bool ok = true;
     for (unsigned i = MAX_LIBRARIES; i-- > 0;) {
         if (!libraries[i].used) continue;
