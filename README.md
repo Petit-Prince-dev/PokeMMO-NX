@@ -6,11 +6,11 @@ The official Linux ARM64 PokeMMO client runs as is, through a loader written in 
 
 Unofficial project, not affiliated with PokeMMO. The client and ROMs are not included. The Switch downloads the client directly from PokeMMO. You must use your own ROMs.
 
-Version 1.1.10 - author: Petit_Prince
+Version 1.1.11 - author: Petit_Prince
 
 ## Just want to play?
 
-Download `PokeMMO-NX-1.1.10.zip` from [Releases](https://github.com/Petit-Prince-dev/PokeMMO-NX/releases/latest).
+Download `PokeMMO-NX-1.1.11.zip` from [Releases](https://github.com/Petit-Prince-dev/PokeMMO-NX/releases/latest).
 
 1. Copy the `switch` folder of the zip to the root of the SD card.
 2. Put your ROMs in `switch/PokeMMO/isolate-root/game/roms`.
@@ -32,7 +32,7 @@ After installation, the game builds its caches from your ROMs. A black screen fo
 
 ## Performance
 
-Even at default clocks the game can run at 120 fps. However, it suffers from loading stutters. I would recommend keeping it at 60 fps and using a light overclock to remove the stutters.
+Even at default clocks the game can run at 120 fps. I would recommend keeping it at 60 fps. Loading maps is smoother now, but you may still notice some stuttering.
 
 ## Diagnostics
 
